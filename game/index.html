@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AURORA RUNNER — dawn patrol over the fjords</title>
 <style>
-  html,body{margin:0;padding:0;height:100%;background:#081026;overflow:hidden}
-  #cv{display:block;width:100vw;height:100vh;outline:none}
+  html,body{margin:0;padding:0;height:100%;background:#081026;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  #cv,#hud{position:fixed;inset:0;display:block;width:100vw;height:100vh}
+  #cv{outline:none}
+  #hud{pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="cv" tabindex="0"></canvas>
+<canvas id="hud"></canvas>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js" } }
 </script>
