@@ -225,3 +225,41 @@ export function makeAsphaltTexture() {
   }
   return toTexture(c, { repeat: true });
 }
+
+export function makeSidingTexture() {
+  const w = 128, h = 128, c = canvas(w, h), x = c.getContext('2d');
+  x.fillStyle = '#e7e3da';
+  x.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) {
+    const g = x.createLinearGradient(0, y, 0, y + 16);
+    g.addColorStop(0, 'rgba(255,255,255,0.35)');
+    g.addColorStop(0.72, 'rgba(0,0,0,0.0)');
+    g.addColorStop(0.9, 'rgba(0,0,0,0.16)');
+    g.addColorStop(1, 'rgba(0,0,0,0.42)');
+    x.fillStyle = g;
+    x.fillRect(0, y, w, 16);
+  }
+  for (let i = 0; i < 240; i++) {
+    x.fillStyle = `rgba(${hash2(i, 41) > 0.5 ? '255,255,255' : '40,36,30'},${0.02 + hash2(i, 43) * 0.05})`;
+    x.fillRect(hash2(i, 47) * w, hash2(i, 53) * h, 1 + hash2(i, 59) * 14, 1);
+  }
+  return toTexture(c, { repeat: true });
+}
+
+export function makeRingNumberTexture(n) {
+  const s = 128, c = canvas(s, s), x = c.getContext('2d');
+  x.clearRect(0, 0, s, s);
+  const g = x.createRadialGradient(64, 64, 4, 64, 64, 58);
+  g.addColorStop(0, 'rgba(255,210,120,0.30)');
+  g.addColorStop(1, 'rgba(255,170,60,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, s, s);
+  x.font = '800 86px "Helvetica Neue", Arial, sans-serif';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.shadowColor = 'rgba(255,170,60,0.95)';
+  x.shadowBlur = 16;
+  x.fillStyle = '#fff2cf';
+  x.fillText(String(n), 64, 68);
+  return toTexture(c, { srgb: true });
+}

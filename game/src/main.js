@@ -7,6 +7,11 @@ import { createSky } from './sky.js';
 import { createWater } from './water.js';
 import { createTerrain } from './terrain.js';
 import { createAircraft } from './aircraft.js';
+import { createVillages } from './village.js';
+import { createForest } from './forest.js';
+import { createRunway } from './runway.js';
+import { createRings } from './rings.js';
+import { createAtmosphere } from './atmosphere.js';
 
 const canvas = document.getElementById('cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -25,6 +30,11 @@ const water = createWater(scene);
 const terrain = createTerrain(scene);
 const plane = createAircraft();
 scene.add(plane.root);
+const villages = createVillages(scene);
+const forest = createForest(scene, villages.houses);
+const runway = createRunway(scene);
+const rings = createRings(scene);
+const atmosphere = createAtmosphere(scene);
 
 let W = 1, H = 1;
 function resize() {
@@ -51,6 +61,8 @@ const S = {
   rollVel: 0,
   pitchVel: 0,
   shot: 0,
+  ring: 0,
+  final: false,
 };
 const keys = {};
 let mouseSteer = null;
@@ -103,7 +115,7 @@ function updateCamera(dt, immediate = false) {
   const cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), sh = Math.sin(S.heading), ch = Math.cos(S.heading);
   fwd.set(sh * cp, sp, ch * cp);
   right.set(ch, 0, -sh);
-  up.crossVectors(right, fwd).normalize();
+  up.crossVectors(fwd, right).normalize();
   const dist = 23 + S.speed * 0.06;
   const lift = 5.4;
   desired.set(
@@ -127,21 +139,27 @@ function updateCamera(dt, immediate = false) {
 
 function stageShot(n) {
   S.shot = n;
+  RINGS.forEach(r => { r.done = false; r.missed = false; });
+  S.ring = 0; S.final = false;
   if (n === 1) {
     S.pos = { x: fjordCx(320) - 15, y: 158, z: 320 };
     S.heading = 0.10; S.pitch = 0.025; S.roll = 0.32; S.speed = 64; S.throttle = 0.72;
   } else if (n === 2) {
+    RINGS[0].done = RINGS[1].done = true; S.ring = 2;
     const r = RINGS[2];
     S.pos = { x: r.x - 24, y: r.y - 6, z: r.z - 330 };
     S.heading = Math.atan2(r.x - S.pos.x, r.z - S.pos.z);
     S.pitch = 0.01; S.roll = -0.14; S.speed = 66; S.throttle = 0.74;
   } else if (n === 3) {
+    for (let i = 0; i < 4; i++) RINGS[i].done = true; S.ring = 4;
     S.pos = { x: fjordCx(2600) + 55, y: 265, z: 2600 };
     S.heading = 0.22; S.pitch = -0.05; S.roll = 0.74; S.speed = 86; S.throttle = 0.9;
   } else if (n === 4) {
+    for (let i = 0; i < 8; i++) RINGS[i].done = true; S.ring = 8; S.final = true;
     S.pos = { x: RUNWAY.x - 24, y: 96, z: RUNWAY.z0 - 620 };
     S.heading = 0.035; S.pitch = -0.06; S.roll = 0.04; S.speed = 54; S.throttle = 0.36;
   }
+  rings.setState(S.ring, 0);
   updateCamera(0, true);
 }
 const shotParam = new URLSearchParams(location.search).get('shot');
@@ -158,12 +176,15 @@ function frame(now) {
   updateCamera(dt, false);
   sky.update(camera, plane.root.position, S.t);
   water.update(S.t);
+  runway.update(S.t);
+  rings.update(dt, S.t);
+  atmosphere.update(camera, S.t);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 window.__aurora = {
-  S, RINGS, stageShot, camera, scene, renderer, plane,
+  S, RINGS, stageShot, camera, scene, renderer, plane, villages, forest, runway, rings, atmosphere,
   inspect(off, tgt = [0, 0, 0]) { S.inspectCam = off ? { off, tgt } : null; },
 };

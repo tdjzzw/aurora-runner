@@ -438,13 +438,13 @@ export function createAircraft() {
     return spr;
   };
   const navL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30, toneMapped: false }));
-  navL.position.set(-6.47, 0.44, 0.02);
+  navL.position.set(6.47, 0.44, 0.02);
   model.add(navL);
-  const glowL = makeGlow(0xff3b30, 0.95, -6.47, 0.44, 0.02);
+  const glowL = makeGlow(0xff3b30, 0.95, 6.47, 0.44, 0.02);
   const navR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), new THREE.MeshBasicMaterial({ color: 0x35ff86, toneMapped: false }));
-  navR.position.set(6.47, 0.44, 0.02);
+  navR.position.set(-6.47, 0.44, 0.02);
   model.add(navR);
-  const glowR = makeGlow(0x35ff86, 0.95, 6.47, 0.44, 0.02);
+  const glowR = makeGlow(0x35ff86, 0.95, -6.47, 0.44, 0.02);
   const tailLight = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
   tailLight.position.set(0, 0.34, -5.08);
   model.add(tailLight);

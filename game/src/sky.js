@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { makeEnvironmentTexture } from './textures.js';
 
-export const SUN_DIR = new THREE.Vector3(0.42, 0.25, 0.87).normalize();
+export const SUN_DIR = new THREE.Vector3(-0.46, 0.22, 0.86).normalize();
 export const FOG_COLOR = new THREE.Color(0x8c98b6);
 export const FOG_DENSITY = 0.000135;
 
@@ -56,30 +56,30 @@ export function createSky(scene) {
         float h = dir.y;
         float sunAmt = max(dot(dir, uSunDir), 0.0);
 
-        vec3 zenith = vec3(0.004, 0.011, 0.055);
-        vec3 mid = vec3(0.018, 0.048, 0.16);
-        vec3 horizonCool = vec3(0.16, 0.19, 0.36);
-        vec3 horizonWarm = vec3(1.05, 0.42, 0.18);
-        vec3 hor = mix(horizonCool, horizonWarm, pow(sunAmt, 3.0) * 0.96 + 0.04);
+        vec3 zenith = vec3(0.003, 0.009, 0.048);
+        vec3 mid = vec3(0.012, 0.036, 0.125);
+        vec3 horizonCool = vec3(0.11, 0.14, 0.29);
+        vec3 horizonWarm = vec3(0.92, 0.36, 0.15);
+        vec3 hor = mix(horizonCool, horizonWarm, pow(sunAmt, 3.2) * 0.96 + 0.04);
 
-        float hz = exp(-max(h, 0.0) * 7.4);
+        float hz = exp(-max(h, 0.0) * 10.5);
         vec3 col = mix(mid, zenith, smoothstep(0.03, 0.72, h));
         col = mix(col, hor, hz);
-        col += vec3(0.22, 0.10, 0.08) * exp(-max(h, 0.0) * 3.6) * (0.15 + 0.85 * pow(sunAmt, 1.8));
+        col += vec3(0.16, 0.075, 0.06) * exp(-max(h, 0.0) * 5.5) * (0.12 + 0.88 * pow(sunAmt, 2.0));
 
         // High thin cirrus, lit from below by the low sun.
         if (h > 0.015) {
           vec2 p = dir.xz / (h + 0.16) * 1.55;
           float c = fbm2(p * vec2(0.62, 1.5) + vec2(uTime * 0.006, 0.0));
           float streak = smoothstep(0.50, 0.78, c) * smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.58, 0.95, h));
-          vec3 cloudCol = mix(vec3(0.20, 0.20, 0.34), vec3(1.0, 0.54, 0.38), 0.2 + 0.8 * pow(sunAmt, 1.6));
-          col = mix(col, cloudCol, streak * 0.36);
+          vec3 cloudCol = mix(vec3(0.14, 0.15, 0.28), vec3(0.86, 0.44, 0.30), 0.2 + 0.8 * pow(sunAmt, 1.6));
+          col = mix(col, cloudCol, streak * 0.32);
         }
 
         // Low sun: broad warm haze, tight corona, bright disc.
-        col += vec3(1.0, 0.52, 0.24) * pow(sunAmt, 12.0) * 0.30;
-        col += vec3(1.0, 0.72, 0.42) * pow(sunAmt, 70.0) * 0.62;
-        col += vec3(1.0, 0.92, 0.76) * pow(sunAmt, 1500.0) * 5.0;
+        col += vec3(1.0, 0.50, 0.22) * pow(sunAmt, 14.0) * 0.15;
+        col += vec3(1.0, 0.70, 0.40) * pow(sunAmt, 70.0) * 0.55;
+        col += vec3(1.0, 0.90, 0.74) * pow(sunAmt, 1500.0) * 4.2;
 
         col = mix(col, vec3(0.016, 0.020, 0.032), smoothstep(0.0, -0.10, h));
 
@@ -113,7 +113,7 @@ export function createSky(scene) {
 
   // Cool fill from the opposite sky so shadowed paint never goes black.
   const fill = new THREE.DirectionalLight(0xffcfb4, 1.05);
-  fill.position.set(-0.35, 0.55, -0.75);
+  fill.position.set(0.35, 0.55, -0.75);
   scene.add(fill);
 
   return {
