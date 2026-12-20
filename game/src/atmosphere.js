@@ -107,9 +107,9 @@ function createAurora() {
     return mat;
   };
   const mats = [
-    make(7600, 1500, 0, 1550, 5100, 0.0, 0.72),
-    make(6400, 1380, -520, 1760, 5500, 2.3, 0.40),
-    make(5200, 1220, 760, 1440, 4900, 4.1, 0.26),
+    make(7600, 1500, 0, 1550, 5100, 0.0, 0.64),
+    make(6400, 1380, -520, 1760, 5500, 2.3, 0.34),
+    make(5200, 1220, 760, 1440, 4900, 4.1, 0.22),
   ];
   return { group, mats };
 }
@@ -167,7 +167,7 @@ export function createAtmosphere(scene) {
       aurora.group.position.copy(camera.position);
       aurora.mats.forEach((m, i) => {
         m.uniforms.uTime.value = time;
-        m.uniforms.uOpacity.value = (i === 0 ? 0.72 : i === 1 ? 0.40 : 0.26) * (0.88 + 0.12 * Math.sin(time * 0.5 + i));
+        m.uniforms.uOpacity.value = (i === 0 ? 0.64 : i === 1 ? 0.34 : 0.22) * (0.88 + 0.12 * Math.sin(time * 0.5 + i));
       });
       for (const c of clouds) {
         c.spr.position.x = c.baseX + Math.sin(time * 0.018 * c.speed + c.baseX * 0.01) * 70 + time * c.speed * 0.35;

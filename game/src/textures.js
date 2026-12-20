@@ -175,14 +175,33 @@ export function makeTerrainDetailTexture() {
   const s = 512, c = canvas(s, s), x = c.getContext('2d');
   const img = x.createImageData(s, s);
   const d = img.data;
+  const hashP = (ix, iz, per) => {
+    ix = ((ix % per) + per) % per; iz = ((iz % per) + per) % per;
+    return hash2(ix + 13, iz + 7);
+  };
+  const tileNoise = (u, v, per) => {
+    const ix = Math.floor(u), iz = Math.floor(v);
+    const fx = u - ix, fz = v - iz;
+    const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+    const a = hashP(ix, iz, per), b = hashP(ix + 1, iz, per);
+    const cc = hashP(ix, iz + 1, per), dd = hashP(ix + 1, iz + 1, per);
+    return a + (b - a) * sx + (cc - a) * sz + (a - b - cc + dd) * sx * sz;
+  };
+  const tileFbm = (u, v) => {
+    let sum = 0, amp = 0.5, norm = 0;
+    for (let o = 0, f = 4; o < 4; o++, f *= 2) {
+      sum += amp * tileNoise(u * f, v * f, f);
+      norm += amp; amp *= 0.5;
+    }
+    return sum / norm;
+  };
   for (let py = 0; py < s; py++) {
     for (let px = 0; px < s; px++) {
-      // Tileable-ish fbm using wrapped coords.
-      const nx = px / s * 6, nz = py / s * 6;
-      let n = fbm(nx + 2, nz + 7, 4);
-      const strata = 0.5 + 0.5 * Math.sin(py * 0.19 + fbm(nx * 2, nz * 2, 2) * 7.0);
-      n = n * 0.68 + strata * 0.22 + hash2(px, py) * 0.10;
-      const v = clamp(176 + (n - 0.5) * 118, 110, 255);
+      // Seamless multi-octave grain: no repeating seams across the terrain.
+      const u = px / s, v0 = py / s;
+      let n = tileFbm(u, v0) * 0.72 + tileFbm(u * 4, v0 * 4) * 0.28;
+      n = n * 0.9 + hash2(px, py) * 0.1;
+      const v = clamp(208 + (n - 0.5) * 88, 158, 255);
       const i = (py * s + px) * 4;
       d[i] = v * 0.98; d[i + 1] = v * 0.99; d[i + 2] = v; d[i + 3] = 255;
     }
@@ -190,9 +209,9 @@ export function makeTerrainDetailTexture() {
   x.putImageData(img, 0, 0);
   // Fine cracks / rock grain.
   const rnd = (i) => hash2(i, 91);
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 260; i++) {
     const px = rnd(i) * s, py = rnd(i + 500) * s;
-    x.strokeStyle = rnd(i + 900) > 0.5 ? 'rgba(70,78,84,0.20)' : 'rgba(255,255,255,0.16)';
+    x.strokeStyle = rnd(i + 900) > 0.5 ? 'rgba(70,78,84,0.12)' : 'rgba(255,255,255,0.10)';
     x.lineWidth = 0.6 + rnd(i + 1300) * 1.4;
     x.beginPath();
     x.moveTo(px, py);

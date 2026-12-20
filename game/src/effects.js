@@ -60,12 +60,21 @@ class Ribbon {
       pts[i].a -= dt / this.life;
       if (pts[i].a <= 0) pts.splice(i, 1);
     }
-    const n = pts.length;
+    // Drop points that have passed behind the camera so ribbons never stretch across the sky.
+    const e = camera.matrixWorldInverse.elements;
+    let first = 0;
+    while (first < pts.length) {
+      const p = pts[first];
+      const vz = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14];
+      if (vz < -3.0) break;
+      first++;
+    }
+    const n = pts.length - first;
     if (n < 2) { this.geo.setDrawRange(0, 0); return; }
     const cam = camera.position;
     for (let i = 0; i < n; i++) {
-      const p = pts[i];
-      const prev = pts[Math.max(0, i - 1)], next = pts[Math.min(n - 1, i + 1)];
+      const p = pts[first + i];
+      const prev = pts[first + Math.max(0, i - 1)], next = pts[first + Math.min(n - 1, i + 1)];
       let tx = next.x - prev.x, ty = next.y - prev.y, tz = next.z - prev.z;
       let vx = p.x - cam.x, vy = p.y - cam.y, vz = p.z - cam.z;
       // side = tangent x view
@@ -126,7 +135,7 @@ export function createEffects(scene) {
       const roll = -plane.root.rotation.z;
       const sh = Math.sin(h), ch = Math.cos(h);
       for (let i = n; i >= 1; i--) {
-        const d = i * 2.05;
+        const d = i * 1.75;
         const bend = Math.sin(i * 0.13) * (1 + i * 0.04);
         const back = d;
         const x = p.x - sh * back + ch * bend;

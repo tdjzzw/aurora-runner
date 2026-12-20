@@ -133,6 +133,46 @@ function cylinderBetween(a, b, r, material, radial = 10) {
   return mesh;
 }
 
+function interpSection(sections, z) {
+  for (let i = 0; i < sections.length - 1; i++) {
+    const a = sections[i], b = sections[i + 1];
+    if (z >= a.z && z <= b.z) {
+      const t = (z - a.z) / (b.z - a.z);
+      return { z, rx: lerp(a.rx, b.rx, t), ry: lerp(a.ry, b.ry, t), cy: lerp(a.cy, b.cy, t) };
+    }
+  }
+  return sections[z < sections[0].z ? 0 : sections.length - 1];
+}
+
+// Thin strip following the upper surface of a wing at a chord fraction (hinge/panel seam).
+function wingPanelLine(sign, span0, span1, chordFrac, stationFn, material) {
+  const steps = 7, pos = [], idx = [];
+  const p = 0.4;
+  for (let k = 0; k <= steps; k++) {
+    const span = lerp(span0, span1, k / steps);
+    const st = stationFn(span);
+    const m = st.camber ?? 0.02;
+    for (const side of [-1, 1]) {
+      const xc = chordFrac + side * 0.007;
+      const yt = 5 * st.tr * (0.2969 * Math.sqrt(xc) - 0.126 * xc - 0.3516 * xc * xc + 0.2843 * xc ** 3 - 0.1015 * xc ** 4) * st.chord;
+      const yc = (xc < p ? (m / (p * p)) * (2 * p * xc - xc * xc) : (m / ((1 - p) ** 2)) * ((1 - 2 * p) + 2 * p * xc - xc * xc)) * st.chord;
+      pos.push(sign * span, st.y + yc + yt + 0.012, st.le - xc * st.chord);
+    }
+  }
+  for (let k = 0; k < steps; k++) {
+    const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+    if (sign > 0) idx.push(a, b, c, b, d, c);
+    else idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, material);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 export function createAircraft() {
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';
@@ -188,6 +228,12 @@ export function createAircraft() {
     stripe.castShadow = true;
     model.add(stripe);
   }
+  // Panel seams around the fuselage.
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x62635f, metalness: 0.35, roughness: 0.62, side: THREE.DoubleSide });
+  for (const z of [2.62, -0.58, -2.72, -3.92]) {
+    const band = new THREE.Mesh(loftFuselage([interpSection(fuseSections, z), interpSection(fuseSections, z + 0.032)], 32, 0, TAU, 1.006), seamMat);
+    model.add(band);
+  }
 
   // Cowling, radial engine and chrome lip.
   const cowlSections = [
@@ -238,6 +284,10 @@ export function createAircraft() {
     model.add(wingSegment(sign, 0.5, 5.5, wingStation, teal, { steps: 6 }));
     model.add(wingSegment(sign, 5.5, 5.82, wingStation, red, { steps: 2 }));
     model.add(wingSegment(sign, 5.82, 6.45, wingStation, cream, { steps: 3 }));
+    // Aileron and flap hinge lines on the upper wing surface.
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0x0a3c43, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide });
+    model.add(wingPanelLine(sign, 2.55, 5.42, 0.72, wingStation, lineMat));
+    model.add(wingPanelLine(sign, 0.66, 2.32, 0.72, wingStation, lineMat));
     const tip = wingStation(WING_TIP);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), cream);
     cap.scale.set(0.075, 0.11, 0.67);

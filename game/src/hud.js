@@ -310,6 +310,11 @@ export function createHud(canvas) {
     resize,
     draw(S, info) {
       ctx.clearRect(0, 0, W, H);
+      // subtle photographic vignette
+      const vg = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.34, W / 2, H * 0.5, Math.max(W, H) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(2,6,16,0.34)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       if (S.mode === 'title') { drawTitle(S, S.t); return; }
       drawCompass(S);
       const knots = Math.round(S.speed * 1.944);

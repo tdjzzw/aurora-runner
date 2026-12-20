@@ -7,16 +7,16 @@ import { makeTerrainDetailTexture } from './textures.js';
 const C = (hex) => new THREE.Color(hex);
 const PAL = {
   seabed: C(0x10232a),
-  shore: C(0x3d4b35),
-  forest: C(0x213a2c),
-  forestLight: C(0x38543b),
-  meadow: C(0x646a49),
-  alpine: C(0x666867),
-  rockDark: C(0x464b52),
-  rockLight: C(0x8b8276),
-  wetRock: C(0x2c3338),
-  snow: C(0xf3f6fc),
-  snowShade: C(0xc2d0e4),
+  shore: C(0x3b4a34),
+  forest: C(0x1e382b),
+  forestLight: C(0x34513a),
+  meadow: C(0x5d6648),
+  alpine: C(0x6c6d6a),
+  rockDark: C(0x454a50),
+  rockLight: C(0x92897c),
+  wetRock: C(0x2a3035),
+  snow: C(0xf6f8fc),
+  snowShade: C(0xc7d4e6),
 };
 
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
@@ -26,47 +26,54 @@ function colorAt(x, z, h, ny, out) {
   const slope = 1 - ny;
   const n1 = fbm(x * 0.0031 + 5, z * 0.0031 + 9, 3);
   const n2 = fbm(x * 0.0125 + 1, z * 0.0125 + 4, 2);
-  const strata = 0.5 + 0.5 * Math.sin(h * 0.075 + x * 0.004 + z * 0.003 + n1 * 5.0);
+  const n3 = fbm(x * 0.026 + 17, z * 0.026 + 8, 2);
+  const rockMix = clamp(0.28 + (n1 - 0.5) * 1.3 + (n3 - 0.5) * 0.7 + 0.1 * Math.sin(h * 0.035 + n1 * 6), 0, 1);
 
   // Low shore: wet rock at the waterline, meadow and pine forest above it.
   if (h < 150) {
-    tmpA.copy(PAL.forest).lerp(PAL.forestLight, clamp(n2 * 1.25 - 0.1, 0, 1));
+    tmpA.copy(PAL.forest).lerp(PAL.forestLight, clamp(n2 * 1.3 - 0.12, 0, 1));
     if (n1 > 0.52 || h < 24) {
-      tmpA.lerp(PAL.meadow, clamp((n1 - 0.45) * 1.7 + (24 - h) / 55, 0, 0.7));
+      tmpA.lerp(PAL.meadow, clamp((n1 - 0.46) * 1.7 + (24 - h) / 60, 0, 0.68));
     }
     // Exposed rock on steep faces.
-    tmpB.copy(PAL.rockDark).lerp(PAL.rockLight, strata * 0.6 + n2 * 0.3);
-    tmpA.lerp(tmpB, smoothstep(0.28, 0.62, slope) * 0.9);
+    tmpB.copy(PAL.rockDark).lerp(PAL.rockLight, rockMix * 0.75 + n2 * 0.2);
+    tmpA.lerp(tmpB, smoothstep(0.30, 0.66, slope) * 0.9);
     // Snow dusting on high forest shoulders.
-    const dust = smoothstep(112, 165, h) * (1 - smoothstep(0.35, 0.65, slope)) * (0.35 + 0.65 * n2);
+    const dust = smoothstep(108, 162, h) * (1 - smoothstep(0.36, 0.66, slope)) * (0.3 + 0.7 * n2);
     tmpA.lerp(PAL.snowShade, dust * 0.7);
+    // Frosted patches on the flat Fjordhaven shelf and low meadows.
+    const frost = smoothstep(0.56, 0.78, n2) * smoothstep(3.2, 5.2, h) * (1 - smoothstep(8, 14, h)) * (1 - smoothstep(0.08, 0.25, slope));
+    tmpA.lerp(PAL.snowShade, frost * 0.55);
     out.copy(tmpA);
   } else {
     // Alpine rock with strata, then snow above a wandering snowline.
-    tmpA.copy(PAL.rockDark).lerp(PAL.rockLight, clamp(strata * 0.75 + n2 * 0.35, 0, 1));
+    tmpA.copy(PAL.rockDark).lerp(PAL.rockLight, clamp(rockMix * 0.9 + n2 * 0.25, 0, 1));
     tmpA.lerp(PAL.alpine, clamp(1 - (h - 150) / 190, 0, 1) * 0.6);
     tmpB.copy(PAL.rockDark).multiplyScalar(0.8);
     tmpA.lerp(tmpB, smoothstep(0.5, 0.9, slope) * 0.55);
 
-    const snowline = 206 + 36 * Math.sin(x * 0.0023 + z * 0.0017) + 32 * (n1 - 0.5) * 2;
-    const snow = smoothstep(snowline - 18, snowline + 30, h + (n2 - 0.5) * 26) *
-      (1 - 0.72 * smoothstep(0.36, 0.78, slope));
-    tmpB.copy(PAL.snowShade).lerp(PAL.snow, clamp(0.35 + 0.5 * n2 + 0.25 * (strata - 0.5), 0, 1));
+    // Early snow patches on ledges, then the continuous cap above the snowline.
+    const patches = smoothstep(0.58, 0.8, n2) * smoothstep(125, 185, h) * (1 - smoothstep(0.32, 0.62, slope)) * 0.72;
+    const snowline = 194 + 30 * Math.sin(x * 0.0023 + z * 0.0017) + 28 * (n1 - 0.5) * 2;
+    const cap = smoothstep(snowline - 16, snowline + 28, h + (n2 - 0.5) * 24) *
+      (1 - 0.68 * smoothstep(0.38, 0.8, slope));
+    const snow = clamp(cap + patches * (1 - cap), 0, 1);
+    tmpB.copy(PAL.snowShade).lerp(PAL.snow, clamp(0.42 + 0.5 * n2 + 0.14 * (rockMix - 0.5), 0, 1));
     tmpA.lerp(tmpB, clamp(snow, 0, 1));
     out.copy(tmpA);
   }
 
   // Dark wet band where the fjord laps the shore.
-  if (h < 9) {
-    tmpA.copy(PAL.wetRock).lerp(PAL.shore, smoothstep(3, 9, h));
-    out.lerp(tmpA, 1 - smoothstep(2.5, 9, h));
+  if (h < 4.2) {
+    tmpA.copy(PAL.wetRock).lerp(PAL.shore, smoothstep(1.2, 4.2, h));
+    out.lerp(tmpA, 1 - smoothstep(1.0, 4.2, h));
   }
   // Subtle altitude coolness and sun-facing warmth baked into albedo.
-  const sunDot = ny * 0.7 + 0.3 * clamp(0.5 + 0.5 * (n1 - 0.5), 0, 1);
-  const shade = lerp(0.9, 1.06, sunDot);
+  const sunDot = ny * 0.75 + 0.25 * n3;
+  const shade = lerp(0.93, 1.05, clamp(sunDot, 0, 1));
   out.multiplyScalar(shade);
   // Keep snow bright regardless of the low sun angle.
-  if (h > 200) out.r = Math.min(1, out.r * 1.04), out.g = Math.min(1, out.g * 1.04), out.b = Math.min(1, out.b * 1.06);
+  if (h > 190) out.r = Math.min(1, out.r * 1.03), out.g = Math.min(1, out.g * 1.03), out.b = Math.min(1, out.b * 1.05);
   return out;
 }
 

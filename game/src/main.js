@@ -22,7 +22,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
+renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -227,9 +227,9 @@ function updateCamera(dt, immediate = false) {
   right.set(ch, 0, -sh);
   up.crossVectors(fwd, right).normalize();
   const title = S.mode === 'title';
-  const dist = title ? 26 : 22 + S.speed * 0.075;
-  const lift = title ? 7.2 : 5.2 + S.speed * 0.012;
-  const sideOff = title ? 3.2 : -S.roll * 4.2;
+  const dist = title ? 23.5 : 20 + S.speed * 0.07;
+  const lift = title ? 6.6 : 4.8 + S.speed * 0.012;
+  const sideOff = title ? 3.0 : -S.roll * 4.2;
   desired.set(
     S.pos.x - fwd.x * dist + up.x * lift + right.x * sideOff,
     S.pos.y - fwd.y * dist + up.y * lift + right.y * sideOff,
@@ -251,7 +251,7 @@ function updateCamera(dt, immediate = false) {
     camera.position.y += (Math.random() - 0.5) * S.shake * 1.6;
   }
   const lookAhead = title ? 11 : 8;
-  const lookSide = title ? 6.2 : 0;
+  const lookSide = title ? 6.8 : 0;
   target.set(
     S.pos.x + fwd.x * lookAhead + up.x * (title ? 2.0 : 1.2) + right.x * lookSide,
     S.pos.y + fwd.y * lookAhead + up.y * (title ? 2.0 : 1.2) + right.y * lookSide,
@@ -315,13 +315,13 @@ function stageShot(n) {
     S.time = 131; S.score = 2400;
   } else if (n === 4) {
     S.mode = 'fly'; for (let i = 0; i < 8; i++) RINGS[i].done = true; S.ring = 8; S.final = true;
-    S.pos = { x: -16, y: 84, z: RUNWAY.z0 - 470 };
-    S.heading = 0.035; S.pitch = -0.055; S.roll = 0.04; S.speed = 54; S.throttle = 0.36;
+    S.pos = { x: -12, y: 70, z: RUNWAY.z0 - 410 };
+    S.heading = 0.035; S.pitch = -0.045; S.roll = 0.03; S.speed = 54; S.throttle = 0.36;
     S.time = 196; S.score = 3650;
   }
   rings.setState(S.ring, 0);
   plane.setPose(S.pos, S.heading, S.pitch, S.roll);
-  if (n > 1) effects.seed(plane, n === 4 ? 52 : 64);
+  if (n > 1) effects.seed(plane, n === 4 ? 10 : 11);
   updateCamera(0, true);
 }
 const shotParam = new URLSearchParams(location.search).get('shot');

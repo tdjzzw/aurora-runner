@@ -12,7 +12,7 @@ export function createSky(scene) {
 
   const envTex = makeEnvironmentTexture(SUN_DIR);
   scene.environment = envTex;
-  scene.environmentIntensity = 1.25;
+  scene.environmentIntensity = 1.22;
 
   const skyGeo = new THREE.SphereGeometry(11000, 48, 28);
   const skyMat = new THREE.ShaderMaterial({
@@ -56,30 +56,30 @@ export function createSky(scene) {
         float h = dir.y;
         float sunAmt = max(dot(dir, uSunDir), 0.0);
 
-        vec3 zenith = vec3(0.003, 0.009, 0.048);
-        vec3 mid = vec3(0.012, 0.036, 0.125);
-        vec3 horizonCool = vec3(0.11, 0.14, 0.29);
-        vec3 horizonWarm = vec3(0.92, 0.36, 0.15);
+        vec3 zenith = vec3(0.0025, 0.008, 0.042);
+        vec3 mid = vec3(0.010, 0.032, 0.115);
+        vec3 horizonCool = vec3(0.085, 0.12, 0.26);
+        vec3 horizonWarm = vec3(0.98, 0.35, 0.13);
         vec3 hor = mix(horizonCool, horizonWarm, pow(sunAmt, 3.2) * 0.96 + 0.04);
 
-        float hz = exp(-max(h, 0.0) * 10.5);
+        float hz = exp(-max(h, 0.0) * 11.5);
         vec3 col = mix(mid, zenith, smoothstep(0.03, 0.72, h));
         col = mix(col, hor, hz);
-        col += vec3(0.16, 0.075, 0.06) * exp(-max(h, 0.0) * 5.5) * (0.12 + 0.88 * pow(sunAmt, 2.0));
+        col += vec3(0.14, 0.065, 0.05) * exp(-max(h, 0.0) * 6.5) * (0.12 + 0.88 * pow(sunAmt, 2.0));
 
         // High thin cirrus, lit from below by the low sun.
         if (h > 0.015) {
           vec2 p = dir.xz / (h + 0.16) * 1.55;
           float c = fbm2(p * vec2(0.62, 1.5) + vec2(uTime * 0.006, 0.0));
           float streak = smoothstep(0.50, 0.78, c) * smoothstep(0.02, 0.24, h) * (1.0 - smoothstep(0.58, 0.95, h));
-          vec3 cloudCol = mix(vec3(0.14, 0.15, 0.28), vec3(0.86, 0.44, 0.30), 0.2 + 0.8 * pow(sunAmt, 1.6));
-          col = mix(col, cloudCol, streak * 0.32);
+          vec3 cloudCol = mix(vec3(0.11, 0.12, 0.25), vec3(0.82, 0.40, 0.27), 0.2 + 0.8 * pow(sunAmt, 1.6));
+          col = mix(col, cloudCol, streak * 0.30);
         }
 
         // Low sun: broad warm haze, tight corona, bright disc.
-        col += vec3(1.0, 0.50, 0.22) * pow(sunAmt, 14.0) * 0.15;
-        col += vec3(1.0, 0.70, 0.40) * pow(sunAmt, 70.0) * 0.55;
-        col += vec3(1.0, 0.90, 0.74) * pow(sunAmt, 1500.0) * 4.2;
+        col += vec3(1.0, 0.48, 0.20) * pow(sunAmt, 14.0) * 0.14;
+        col += vec3(1.0, 0.68, 0.38) * pow(sunAmt, 70.0) * 0.52;
+        col += vec3(1.0, 0.90, 0.74) * pow(sunAmt, 1500.0) * 4.5;
 
         col = mix(col, vec3(0.016, 0.020, 0.032), smoothstep(0.0, -0.10, h));
 
@@ -94,10 +94,10 @@ export function createSky(scene) {
   sky.renderOrder = -20;
   scene.add(sky);
 
-  const hemi = new THREE.HemisphereLight(0x9dbcf0, 0x4a4452, 1.15);
+  const hemi = new THREE.HemisphereLight(0x9ab8e8, 0x45414e, 1.0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xffd0a2, 4.0);
+  const sun = new THREE.DirectionalLight(0xffcf9f, 4.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
@@ -112,7 +112,7 @@ export function createSky(scene) {
   scene.add(sun.target);
 
   // Cool fill from the opposite sky so shadowed paint never goes black.
-  const fill = new THREE.DirectionalLight(0xffcfb4, 1.05);
+  const fill = new THREE.DirectionalLight(0xffcbb0, 0.85);
   fill.position.set(0.35, 0.55, -0.75);
   scene.add(fill);
 
